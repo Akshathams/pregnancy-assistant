@@ -14,6 +14,9 @@ COPY pregnancy-assistant .
 
 RUN uv sync --locked --no-dev
 
-EXPOSE 5000
+EXPOSE 5001
 
-CMD ["uv", "run", "gunicorn", "--bind", "0.0.0.0:5001", "app:app"]
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+CMD ["/entrypoint.sh"]

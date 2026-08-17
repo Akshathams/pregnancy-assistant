@@ -4,6 +4,8 @@ from rag import rag
 import db
 
 app = Flask(__name__)
+print("Initializing database...")
+db.init_db()
 
 @app.route("/question", methods=["POST"])
 def handle_question():
@@ -21,6 +23,7 @@ def handle_question():
         question=question,
         answer_data=answer_data,
     )
+
 
     result = {
         "conversation_id": conversation_id,
