@@ -17,7 +17,6 @@ Get information relevant to different pregnancy stages and topics.
 - Python 3.12
 - Docker and Docker Compose
 - OpenAI API key
-- direnv for environment variables
 - uv for dependency management
 
 ## How to start the project
@@ -28,18 +27,33 @@ Get information relevant to different pregnancy stages and topics.
 git clone https://github.com/Akshathams/pregnancy-assistant.git
 cd pregnancy-assitant
 
-cp .env.template .env    # add your OPENAI_API_KEY
+cp .env.template .env           # add your OPENAI_API_KEY
 docker-compose up -d            # starts the app, postgres, and grafana
 ```
 
 The app runs at http://localhost:5001, Grafana at http://localhost:3000.
 
 
-##  Query the RAG - pregnancy assistant
+##  Test the RAG - pregnancy assistant
+#### Query the RAG
 ```
 curl -X POST http://localhost:5001/question \
   -H "Content-Type: application/json" \
   -d '{"question": "How much of caffeine is okay to consume during pregnancy?"}'
+```
+
+```
+curl -X POST http://localhost:5001/question \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Is leg cramps normal during pregnancy??"}'
+```
+### send feedback
+```
+URL=http://localhost:5001
+curl -X POST \
+    -H "Content-Type: application/json" \
+    -d '{"conversation_id": "...", "feedback": 1}' \
+    ${URL}/feedback
 ```
 
 ## Monitoring
@@ -117,19 +131,45 @@ pregnancy_assistant/
   ingest.py       # Loads data into the in-memory search index
   db.py           # Logs requests and responses to PostgreSQL
 data/
-  data.csv                       # 1000 pregnancy FAQs (generated with ChatGPT)
-  ground-truth-retrieval.csv     # Ground truth for retrieval evaluation
-  rag-eval-gpt-4o-mini.csv       # RAG evaluation results
-  rag-eval-gpt-4o.csv
+  data.csv                        # 1000 pregnancy FAQs (generated with ChatGPT)
+  ground-truth-retrieval.csv      # Ground truth for retrieval evaluation
+  rag-eval-gpt-5.4-mini.csv       # RAG evaluation results
 notebooks/
-  rag.ipynb                 # RAG flow and retrieval evaluation
+  rag.ipynb                       # RAG flow and retrieval evaluation
 grafana/
-  init.py                        # Initializes Grafana datasource and dashboard
-  dashboard.json                 # Dashboard configuration
+  dashboards/                        
+    dashboard.json                   # Dashboard configuration
+  provisioning/                      # Initializes Grafana datasource and dashboard
+    dashborads/dashboards.yml
+    datasources/datasource.yml        
 docker-compose.yaml
 Dockerfile
-Pipfile
+entrypoint.sh     #starts app.py and db.py
 ```
 
 
 ## Evaluation
+
+RAG Retrieval Evaluation
+
+The retriever was evaluated using **Hit Rate** and **Mean Reciprocal Rank (MRR)** across different values of `K`.
+
+| K  | Hit Rate | MRR    |
+|----|----------|--------|
+| 1  | 0.2017   | 0.2017 |
+| 3  | 0.3987   | 0.2871 |
+| 5  | 0.5037   | 0.3109 |
+| 10 | **0.6347** | **0.3283** |
+| 20 | **0.6347** | **0.3283** |
+
+
+## RAG Answer Relevance Evaluation
+
+The generated answers were evaluated on a random sample of **200 questions** using an LLM-based evaluator. Each response was classified as `RELEVANT`, `PARTLY_RELEVANT`, or `NON_RELEVANT` based on how well it addressed the question.
+
+| Relevance | Percentage | Count |
+|---|---:|---:|
+| **RELEVANT** | **80.5%** | **161** |
+| PARTLY_RELEVANT | 7.0% | 14 |
+| NON_RELEVANT | 12.5% | 25 |
+| **Total** | **100%** | **200** |
